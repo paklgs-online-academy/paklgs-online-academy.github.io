@@ -64,6 +64,12 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 .adminbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
 #inviteLink{font-size:14px;background:var(--soft)}
 @media(max-width:760px){.invite-grid{grid-template-columns:1fr}}
+.chatbox{border:1px solid var(--line);border-radius:16px;background:var(--soft);padding:16px;max-height:55vh;overflow:auto}
+.msgb{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.msgb b{color:var(--navy)}.msgb small{color:var(--slate);display:block;margin-top:4px}
+.msgb audio{width:100%;margin-top:8px}
+.chatrow{display:flex;gap:10px;margin-top:14px}.chatrow input{flex:1}.chatrow button{flex:0 0 auto}
+.callbtn{display:inline-block;background:var(--green);color:#fff;text-decoration:none;font-weight:800;padding:14px 18px;border-radius:12px;margin:10px 0}
 .smallbtn{border:0;background:none;color:var(--navy);text-decoration:underline;cursor:pointer;font:inherit;font-weight:700}
 @media(max-width:760px){.grid,.meeting{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr 1fr;gap:8px}.stat{padding:12px 6px}.stat b{font-size:20px}.brand span{display:none}.brand b{font-size:17px}.nav{padding:11px 14px}.navbtn{padding:10px 9px}.person{align-items:flex-start;flex-wrap:wrap}.wa{margin-left:70px}.topbar .wrap{justify-content:center}.topbar .right{display:none}}
 </style></head><body>
@@ -82,7 +88,7 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 <button onclick="showInvite('Student')">➕ Add Students<small>Invite link for students</small></button>
 <button onclick="showInvite('Teacher')">➕ Add Teachers<small>Invite link for teachers</small></button>
 <button onclick="showInvite('Parent')">➕ Add Parents<small>Invite link for parents</small></button>
-<button onclick="showSection('admin')">🔐 Admin Page<small>Password protected</small></button>
+<button id="adminMenuBtn" onclick="showSection('admin')">🔐 Admin Page<small>Password protected</small></button>
 </div></div>
 </nav></header>
 
@@ -176,6 +182,21 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 </div>
 </section>
 
+<!-- GROUP CHAT -->
+<section class="view" id="view-chat">
+<button class="back" onclick="closeChat()">← Back</button>
+<h2 id="chatTitle">Group Chat</h2>
+<p class="sub">Teachers and the Admin can send messages and voice messages here. Students can read and listen to everything.</p>
+<div id="callArea"></div>
+<div class="chatbox" id="chatBox"><div class="empty">Loading messages…</div></div>
+<div id="chatComposer">
+<div class="chatrow"><input id="chatInput" placeholder="Type a message…" onkeydown="if(event.key==='Enter')sendChat()"><button class="secondary" onclick="sendChat()">Send</button></div>
+<div class="btnrow"><button class="secondary" id="voiceBtn" onclick="toggleVoice()">🎤 Record Voice Message</button></div>
+<div id="chatMsg" style="display:none;margin-top:12px;padding:12px;border-radius:12px;background:#fdf0f0;color:#7f1d1d;font-weight:650"></div>
+</div>
+<p class="sub" id="chatReadOnly" style="display:none;margin-top:16px">👀 You can read and listen to messages here. Only Teachers and the Admin can send messages.</p>
+</section>
+
 <!-- ADMIN -->
 <section class="view" id="view-admin">
 <button class="back" onclick="showSection('home')">← Back to Home</button>
@@ -223,6 +244,7 @@ function toggleMore(e){e.stopPropagation();const m=document.getElementById("more
 function toggleDots(e){e.stopPropagation();const m=document.getElementById("dotsMenu"),was=m.classList.contains("open");closeMenus();if(!was)m.classList.add("open")}
 document.addEventListener("click",closeMenus);
 function showSection(id){
+  if(id==="admin"&&!canSeeAdmin()){id="home"}
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
   const el=document.getElementById("view-"+id); if(el)el.classList.add("active");
   document.querySelectorAll("[data-nav]").forEach(b=>b.classList.toggle("active",b.dataset.nav===id));
@@ -277,7 +299,7 @@ function roleChanged(){
   document.getElementById("detailLabel").innerHTML=(r==="Teacher"?"Class / Level":r==="Parent"?"Student's Class":"Class")+' <span style="color:#5b6b84;font-weight:400">(optional)</span>';
   return r;
 }
-function resetRegister(){INVITED_ROLE="";localStorage.removeItem("lgs_me");document.getElementById("welcome").style.display="none";showSection("register")}
+function resetRegister(){INVITED_ROLE="";setTimeout(updateAdminVisibility,0);localStorage.removeItem("lgs_me");document.getElementById("welcome").style.display="none";showSection("register")}
 async function register(){
   const name=document.getElementById("name").value.trim(),
         whatsapp=document.getElementById("whatsapp").value.trim(),
@@ -296,7 +318,7 @@ async function register(){
     online=r.ok;
   }catch(e){}
   if(!online){const a=local();a.unshift(user);localStorage.setItem("lgs_users",JSON.stringify(a));USERS=a;render()}
-  localStorage.setItem("lgs_me",JSON.stringify(user));
+  localStorage.setItem("lgs_me",JSON.stringify(user));updateAdminVisibility();
   msg.className="";msg.textContent="✅ Register Successful!";
   if(INVITED_ROLE){
     const target={Student:"students",Teacher:"teachers",Parent:"parents"}[INVITED_ROLE]||"home";
@@ -310,7 +332,7 @@ async function register(){
 /* ---- Invite links ---- */
 function inviteBase(){
   if(location.protocol==="http:"||location.protocol==="https:")return location.origin+location.pathname;
-  return "https://ahmedharal26-gif.github.io/lgs-online-academy/";
+  return "https://paklgs-online-academy.github.io/";
 }
 function makeInviteLink(role){
   const code=Math.random().toString(36).slice(2,8);
@@ -346,11 +368,11 @@ function adminLogin(){
   const pw=document.getElementById("adminPass").value, m=document.getElementById("adminMsg");
   if(hashPw("lgs-academy-salt:"+pw)===ADMIN_HASH){
     try{sessionStorage.setItem("lgs_admin","1")}catch(e){}
-    document.getElementById("adminPass").value="";m.style.display="none";renderAdmin();return true;
+    document.getElementById("adminPass").value="";m.style.display="none";updateAdminVisibility();renderAdmin();return true;
   }
   m.style.display="block";m.textContent="❌ Incorrect password. Please try again.";return false;
 }
-function adminLogout(){try{sessionStorage.removeItem("lgs_admin")}catch(e){}renderAdmin();showSection("home")}
+function adminLogout(){try{sessionStorage.removeItem("lgs_admin")}catch(e){}updateAdminVisibility();renderAdmin();showSection("home")}
 function renderAdmin(){
   const on=isAdmin();
   document.getElementById("adminLogin").style.display=on?"none":"block";
@@ -394,6 +416,7 @@ function selectAllStudents(all){
 function groupHtml(g,admin){
   const members=(g.members||[]).map(m=>person({name:m.name,whatsapp:m.whatsapp,detail:m.detail||"Student",role:"Student"},true)).join("");
   return '<div class="group-card"><h3>👥 '+esc(g.name)+'</h3><p class="sub" style="margin-bottom:6px">'+(g.members||[]).length+' students</p>'+members+
+    '<div class="btnrow"><button class="secondary" onclick="openChat(\''+esc(g.name).replace(/'/g,"\\'")+'\')">💬 Open Group Chat</button></div>'+
     (admin?'<button class="danger" onclick="deleteGroup(\''+esc(g.name).replace(/'/g,"\\'")+'\')">🗑️ Delete Group</button>':"")+'</div>';
 }
 function renderGroups(){
@@ -422,5 +445,90 @@ async function deleteGroup(name){
   renderGroups();renderAdmin();return true;
 }
 
-applyMe(); load();
+/* ---- Role / Admin visibility ---- */
+function canSeeAdmin(){const m=me();return isAdmin()||(m&&m.role==="Teacher")}
+function canChat(){const m=me();return isAdmin()||(m&&m.role==="Teacher")}
+function updateAdminVisibility(){const b=document.getElementById("adminMenuBtn");if(b)b.style.display=canSeeAdmin()?"":"none";return canSeeAdmin()}
+/* ---- Group chat + voice messages + call ---- */
+let CHAT_GROUP="", CHAT_TIMER=null, REC=null, REC_CHUNKS=[], REC_STREAM=null;
+function localChat(){try{return JSON.parse(localStorage.getItem("lgs_chat")||"[]")}catch(e){return[]}}
+function saveLocalChat(a){try{localStorage.setItem("lgs_chat",JSON.stringify(a.slice(-200)))}catch(e){}}
+function callLink(group){
+  let h=0;const str="lgs-academy-"+group;for(let i=0;i<str.length;i++){h=(h*31+str.charCodeAt(i))>>>0}
+  const slug=group.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30)||"group";
+  return "https://meet.jit.si/LGS-"+slug+"-"+h.toString(36);
+}
+function openChat(group){
+  CHAT_GROUP=group;
+  document.getElementById("chatTitle").textContent="💬 "+group;
+  const link=callLink(group);
+  document.getElementById("callArea").innerHTML='<a class="callbtn" href="'+link+'" target="_blank" rel="noopener">📞 Join Voice / Video Call</a><p class="sub" style="margin:0 0 14px">Free call room for this group (opens Jitsi Meet). Teacher/Admin starts the call, students join and listen. Internet and microphone permission are needed.</p>';
+  const can=canChat();
+  document.getElementById("chatComposer").style.display=can?"block":"none";
+  document.getElementById("chatReadOnly").style.display=can?"none":"block";
+  showSection("chat"); loadChat();
+  if(CHAT_TIMER)clearInterval(CHAT_TIMER);
+  CHAT_TIMER=setInterval(loadChat,5000);
+  return group;
+}
+function closeChat(){if(CHAT_TIMER)clearInterval(CHAT_TIMER);CHAT_TIMER=null;showSection("students")}
+function chatHtml(m){
+  const when=m.created_at?new Date(m.created_at).toLocaleString():"";
+  let body=m.message?'<div>'+esc(m.message)+'</div>':"";
+  if(m.audio)body+='<audio controls preload="none" src="'+esc(m.audio)+'"></audio>';
+  return '<div class="msgb"><b>'+esc(m.sender||"Teacher")+'</b> <span style="color:var(--gold);font-weight:700">'+esc(m.role||"")+'</span>'+body+'<small>'+esc(when)+'</small></div>';
+}
+async function loadChat(){
+  if(!CHAT_GROUP)return;
+  let msgs=[];
+  try{
+    const r=await fetch(SB+"/rest/v1/lgs_chat?select=group_name,sender,role,message,audio,created_at&group_name=eq."+encodeURIComponent(CHAT_GROUP)+"&order=created_at.asc&limit=200",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
+    if(!r.ok)throw new Error("offline"); msgs=await r.json();
+  }catch(e){msgs=localChat().filter(m=>m.group_name===CHAT_GROUP)}
+  const box=document.getElementById("chatBox"); if(!box)return;
+  box.innerHTML=msgs.length?msgs.map(chatHtml).join(""):'<div class="empty">No messages yet. Teacher/Admin messages will appear here for everyone.</div>';
+  box.scrollTop=box.scrollHeight;
+  return msgs.length;
+}
+async function postChat(msg){
+  const all=localChat();all.push(msg);saveLocalChat(all);
+  try{
+    const r=await fetch(SB+"/rest/v1/lgs_chat",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(msg)});
+    return r.ok;
+  }catch(e){return false}
+}
+function senderInfo(){const m=me();if(isAdmin())return{sender:(m&&m.name)||"Admin",role:"Admin"};return{sender:(m&&m.name)||"Teacher",role:(m&&m.role)||"Teacher"}}
+async function sendChat(){
+  if(!canChat())return false;
+  const inp=document.getElementById("chatInput"), text=inp.value.trim(); if(!text)return false;
+  const s=senderInfo();
+  await postChat({group_name:CHAT_GROUP,sender:s.sender,role:s.role,message:text,audio:null,created_at:new Date().toISOString()});
+  inp.value=""; loadChat(); return true;
+}
+function chatError(t){const m=document.getElementById("chatMsg");m.style.display="block";m.textContent=t}
+async function toggleVoice(){
+  if(!canChat())return false;
+  const btn=document.getElementById("voiceBtn");
+  if(REC&&REC.state==="recording"){REC.stop();return true}
+  if(!navigator.mediaDevices||!window.MediaRecorder){chatError("Voice recording is not supported in this browser/app. Please use Chrome.");return false}
+  try{
+    REC_STREAM=await navigator.mediaDevices.getUserMedia({audio:true});
+    REC_CHUNKS=[]; REC=new MediaRecorder(REC_STREAM);
+    REC.ondataavailable=e=>{if(e.data.size)REC_CHUNKS.push(e.data)};
+    REC.onstop=async()=>{
+      btn.textContent="🎤 Record Voice Message";
+      if(REC_STREAM)REC_STREAM.getTracks().forEach(t=>t.stop());
+      const blob=new Blob(REC_CHUNKS,{type:REC.mimeType||"audio/webm"});
+      if(blob.size>1500000){chatError("Voice message is too long. Please record a shorter message (under about 1 minute).");return}
+      const reader=new FileReader();
+      reader.onload=async()=>{const s=senderInfo();await postChat({group_name:CHAT_GROUP,sender:s.sender,role:s.role,message:"🎤 Voice message",audio:reader.result,created_at:new Date().toISOString()});loadChat()};
+      reader.readAsDataURL(blob);
+    };
+    REC.start(); btn.textContent="⏹️ Stop & Send Voice";
+    setTimeout(()=>{if(REC&&REC.state==="recording")REC.stop()},60000);
+    return true;
+  }catch(e){chatError("Microphone permission was not allowed. Please allow microphone to send a voice message.");return false}
+}
+
+updateAdminVisibility(); applyMe(); updateAdminVisibility(); load();
 </script></body></html>
