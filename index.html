@@ -69,7 +69,7 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 .msgb b{color:var(--navy)}.msgb small{color:var(--slate);display:block;margin-top:4px}
 .msgb audio{width:100%;margin-top:8px}
 .chatrow{display:flex;gap:10px;margin-top:14px}.chatrow input{flex:1}.chatrow button{flex:0 0 auto}
-.callbtn{display:inline-block;background:var(--green);color:#fff;text-decoration:none;font-weight:800;padding:14px 18px;border-radius:12px;margin:10px 0}
+.callbtn{display:inline-block;background:var(--green);color:#fff;text-decoration:none;font:inherit;font-weight:800;padding:14px 18px;border:0;border-radius:12px;margin:10px 0;cursor:pointer}.callbtn:disabled{opacity:.65;cursor:wait}.callbtn.leave{background:#b91c1c}#jitsiCall{width:100%;height:min(72vh,640px);min-height:440px;margin:6px 0 18px;border-radius:16px;overflow:hidden;background:#0b1220;border:1px solid var(--line)}#jitsiCall iframe{width:100%!important;height:100%!important;border:0;display:block}#callStatus{font-weight:700;color:var(--navy);margin:4px 0 10px}@media(max-width:760px){#jitsiCall{height:70vh;min-height:480px}}
 .smallbtn{border:0;background:none;color:var(--navy);text-decoration:underline;cursor:pointer;font:inherit;font-weight:700}
 @media(max-width:760px){.grid,.meeting{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr 1fr;gap:8px}.stat{padding:12px 6px}.stat b{font-size:20px}.brand span{display:none}.brand b{font-size:17px}.nav{padding:11px 14px}.navbtn{padding:10px 9px}.person{align-items:flex-start;flex-wrap:wrap}.wa{margin-left:70px}.topbar .wrap{justify-content:center}.topbar .right{display:none}}
 </style></head><body>
@@ -85,9 +85,9 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 </div></div>
 <div class="more"><button class="navbtn dots" id="dotsBtn" aria-label="Options" onclick="toggleDots(event)">⋮</button>
 <div class="menu" id="dotsMenu">
-<button onclick="showInvite('Student')">➕ Add Students<small>Invite link for students</small></button>
-<button onclick="showInvite('Teacher')">➕ Add Teachers<small>Invite link for teachers</small></button>
-<button onclick="showInvite('Parent')">➕ Add Parents<small>Invite link for parents</small></button>
+<button class="invite-student-only" onclick="showInvite('Student')">➕ Join Students<small>Invite link for students</small></button>
+<button class="invite-non-student" onclick="showInvite('Teacher')">➕ Add Teachers<small>Invite link for teachers</small></button>
+<button class="invite-non-student" onclick="showInvite('Parent')">➕ Add Parents<small>Invite link for parents</small></button>
 <button id="adminMenuBtn" onclick="showSection('admin')">🔐 Admin Page<small>Password protected</small></button>
 </div></div>
 </nav></header>
@@ -131,9 +131,9 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 </div>
 <div class="card" style="margin-top:26px"><h2 style="font-size:26px">Add / Invite</h2><p class="sub" style="margin-bottom:0">Press a button to create an invite link. Anyone who opens the link will go directly to the registration form for that role.</p>
 <div class="invite-grid">
-<button class="invite-btn" onclick="showInvite('Student')">➕ Add Students<small>Student invite link</small></button>
-<button class="invite-btn" onclick="showInvite('Teacher')">➕ Add Teachers<small>Teacher invite link</small></button>
-<button class="invite-btn" onclick="showInvite('Parent')">➕ Add Parents<small>Parent invite link</small></button>
+<button class="invite-btn invite-student-only" onclick="showInvite('Student')">➕ Join Students<small>Student invite link</small></button>
+<button class="invite-btn invite-non-student" onclick="showInvite('Teacher')">➕ Add Teachers<small>Teacher invite link</small></button>
+<button class="invite-btn invite-non-student" onclick="showInvite('Parent')">➕ Add Parents<small>Parent invite link</small></button>
 </div></div>
 </section>
 
@@ -244,6 +244,7 @@ function toggleMore(e){e.stopPropagation();const m=document.getElementById("more
 function toggleDots(e){e.stopPropagation();const m=document.getElementById("dotsMenu"),was=m.classList.contains("open");closeMenus();if(!was)m.classList.add("open")}
 document.addEventListener("click",closeMenus);
 function showSection(id){
+  if(id!=="chat"){try{disposeCall()}catch(e){}}
   if(id==="admin"&&!canSeeAdmin()){id="home"}
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
   const el=document.getElementById("view-"+id); if(el)el.classList.add("active");
@@ -339,9 +340,10 @@ function makeInviteLink(role){
   return inviteBase()+"?role="+encodeURIComponent(role)+"&invite="+code;
 }
 function showInvite(role){
+  if(isStudentView()&&role!=="Student"){updateAdminVisibility();showSection("home");return "";}
   INVITE_ROLE=role;
   const link=makeInviteLink(role);
-  document.getElementById("inviteTitle").textContent="➕ Add "+role+"s — Invite Link";
+  document.getElementById("inviteTitle").textContent=(role==="Student"?"➕ Join Students":"➕ Add "+role+"s")+" — Invite Link";
   document.getElementById("inviteLink").value=link;
   document.getElementById("inviteWa").href="https://wa.me/?text="+encodeURIComponent("Hello! You are invited to join LGS Online Academy as a "+role+". Open this link to register: "+link);
   const m=document.getElementById("inviteMsg");m.style.display="none";
@@ -413,11 +415,16 @@ function selectAllStudents(all){
   SELECTED=all?USERS.filter(u=>u.role==="Student").map(u=>({name:u.name,whatsapp:u.whatsapp,detail:u.detail||""})):[];
   renderStudentChecks();return SELECTED.length;
 }
+function normPhone(x){return String(x||"").replace(/\D/g,"").replace(/^92/,"0")}
+function isSelectedMember(g){const m=me();if(!m||m.role!=="Student")return false;return (g.members||[]).some(x=>normPhone(x.whatsapp)&&normPhone(x.whatsapp)===normPhone(m.whatsapp)&&String(x.name||"").trim().toLowerCase()===String(m.name||"").trim().toLowerCase())}
+function canAccessGroup(g){return isAdmin()||(me()&&me().role==="Teacher")||isSelectedMember(g)}
+function currentGroup(){return GROUPS.find(g=>g.name===CHAT_GROUP)||null}
 function groupHtml(g,admin){
   const members=(g.members||[]).map(m=>person({name:m.name,whatsapp:m.whatsapp,detail:m.detail||"Student",role:"Student"},true)).join("");
-  return '<div class="group-card"><h3>👥 '+esc(g.name)+'</h3><p class="sub" style="margin-bottom:6px">'+(g.members||[]).length+' students</p>'+members+
-    '<div class="btnrow"><button class="secondary" onclick="openChat(\''+esc(g.name).replace(/'/g,"\\'")+'\')">💬 Open Group Chat</button></div>'+
-    (admin?'<button class="danger" onclick="deleteGroup(\''+esc(g.name).replace(/'/g,"\\'")+'\')">🗑️ Delete Group</button>':"")+'</div>';
+  const gn=esc(g.name).replace(/'/g,"\\'");
+  const actions=canAccessGroup(g)?'<div class="btnrow"><button class="secondary" onclick="openChat(\''+gn+'\')">💬 Join Chat</button><button class="secondary" onclick="openChatAndCall(\''+gn+'\')">📞 Join Call</button></div><p class="sub">Call opens inside this website — no other app to install.</p>':'<p class="sub">🔒 Join Chat / Join Call is only for students selected in this group.</p>';
+  return '<div class="group-card"><h3>👥 '+esc(g.name)+'</h3><p class="sub" style="margin-bottom:6px">'+(g.members||[]).length+' students</p>'+members+actions+
+    (admin?'<button class="danger" onclick="deleteGroup(\''+gn+'\')">🗑️ Delete Group</button>':"")+'</div>';
 }
 function renderGroups(){
   const a=document.getElementById("adminGroups"), s=document.getElementById("studentGroups");
@@ -448,21 +455,103 @@ async function deleteGroup(name){
 /* ---- Role / Admin visibility ---- */
 function canSeeAdmin(){const m=me();return isAdmin()||(m&&m.role==="Teacher")}
 function canChat(){const m=me();return isAdmin()||(m&&m.role==="Teacher")}
-function updateAdminVisibility(){const b=document.getElementById("adminMenuBtn");if(b)b.style.display=canSeeAdmin()?"":"none";return canSeeAdmin()}
+function isStudentView(){const m=me();return !isAdmin()&&!!m&&m.role==="Student"}
+function updateAdminVisibility(){const b=document.getElementById("adminMenuBtn");if(b)b.style.display=canSeeAdmin()?"":"none";const student=isStudentView();document.querySelectorAll(".invite-non-student").forEach(el=>{el.style.display=student?"none":""});return canSeeAdmin()}
 /* ---- Group chat + voice messages + call ---- */
 let CHAT_GROUP="", CHAT_TIMER=null, REC=null, REC_CHUNKS=[], REC_STREAM=null;
 function localChat(){try{return JSON.parse(localStorage.getItem("lgs_chat")||"[]")}catch(e){return[]}}
 function saveLocalChat(a){try{localStorage.setItem("lgs_chat",JSON.stringify(a.slice(-200)))}catch(e){}}
-function callLink(group){
+let JITSI_API=null, JITSI_JOINING=false;
+function callRoom(group){
   let h=0;const str="lgs-academy-"+group;for(let i=0;i<str.length;i++){h=(h*31+str.charCodeAt(i))>>>0}
   const slug=group.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30)||"group";
-  return "https://meet.jit.si/LGS-"+slug+"-"+h.toString(36);
+  return "LGS-"+slug+"-"+h.toString(36);
+}
+function renderCallArea(){
+  const area=document.getElementById("callArea"); if(!area)return;
+  area.innerHTML='<button type="button" class="callbtn" id="joinCallBtn" onclick="joinCall()">📞 Join Voice / Video Call Here</button>'
+    +'<p class="sub" style="margin:0 0 10px">The call opens <b>inside this website</b> — no new app to download. Teacher/Admin starts the call, students join here and listen. Please allow microphone and camera when asked. If the call box asks the teacher to sign in once to start the meeting, sign in inside the box.</p>'
+    +'<div id="callStatus" style="display:none"></div><div id="jitsiCall" style="display:none"></div>';
+}
+function callStatus(t){const el=document.getElementById("callStatus");if(el){el.style.display=t?"block":"none";el.textContent=t||""}}
+function loadJitsiScript(){
+  if(window.JitsiMeetExternalAPI)return Promise.resolve();
+  return new Promise((resolve,reject)=>{
+    const sc=document.createElement("script");
+    sc.src="https://meet.jit.si/external_api.js"; sc.async=true;
+    const timer=setTimeout(()=>reject(new Error("timeout")),20000);
+    sc.onload=()=>{clearTimeout(timer);window.JitsiMeetExternalAPI?resolve():reject(new Error("no api"))};
+    sc.onerror=()=>{clearTimeout(timer);reject(new Error("load failed"))};
+    document.head.appendChild(sc);
+  });
+}
+async function joinCall(){
+  const g=currentGroup(); if(!g||!canAccessGroup(g))return false;
+  if(JITSI_API||JITSI_JOINING||!CHAT_GROUP)return false;
+  JITSI_JOINING=true;
+  const btn=document.getElementById("joinCallBtn");
+  if(btn){btn.disabled=true;btn.textContent="⏳ Opening call inside this website…"}
+  callStatus("Opening the call here… please wait.");
+  try{
+    await loadJitsiScript();
+    const box=document.getElementById("jitsiCall");
+    if(!box)throw new Error("no call box");
+    box.style.display="block"; box.innerHTML="";
+    const m=me();
+    const displayName=isAdmin()?((m&&m.name)||"Admin"):((m&&m.name)?(m.name+(m.role?" ("+m.role+")":"")):"Guest");
+    JITSI_API=new JitsiMeetExternalAPI("meet.jit.si",{
+      roomName:callRoom(CHAT_GROUP),
+      parentNode:box,
+      width:"100%",
+      height:"100%",
+      userInfo:{displayName:displayName},
+      configOverwrite:{
+        prejoinPageEnabled:false,
+        disableDeepLinking:true,
+        enableWelcomePage:false,
+        enableClosePage:false,
+        startWithAudioMuted:!canChat(),
+        startWithVideoMuted:false,
+        disableInviteFunctions:true,
+        subject:CHAT_GROUP
+      },
+      interfaceConfigOverwrite:{
+        SHOW_JITSI_WATERMARK:false,
+        SHOW_WATERMARK_FOR_GUESTS:false,
+        MOBILE_APP_PROMO:false,
+        TOOLBAR_BUTTONS:["microphone","camera","hangup","chat","raisehand","tileview","fullscreen"]
+      }
+    });
+    JITSI_API.addEventListener("readyToClose",()=>{leaveCall()});
+    JITSI_API.addEventListener("videoConferenceJoined",()=>{callStatus("✅ You are in the call — inside this website.")});
+    if(btn){btn.disabled=false;btn.classList.add("leave");btn.textContent="📴 Leave Call";btn.onclick=()=>leaveCall()}
+    callStatus("Call is opening in the box below. Allow microphone/camera if asked.");
+    box.scrollIntoView({behavior:"smooth",block:"start"});
+    return true;
+  }catch(e){
+    JITSI_API=null;
+    const box=document.getElementById("jitsiCall"); if(box){box.style.display="none";box.innerHTML=""}
+    if(btn){btn.disabled=false;btn.classList.remove("leave");btn.textContent="📞 Join Voice / Video Call Here";btn.onclick=()=>joinCall()}
+    callStatus("⚠️ The call could not open. Check your internet and press the green button again. No app download is needed.");
+    return false;
+  }finally{JITSI_JOINING=false}
+}
+function disposeCall(){
+  if(JITSI_API){try{JITSI_API.dispose()}catch(e){} JITSI_API=null}
+}
+function leaveCall(){
+  disposeCall();
+  renderCallArea();
+  callStatus("You left the call.");
+  return true;
 }
 function openChat(group){
+  const g=GROUPS.find(x=>x.name===group);
+  if(!g||!canAccessGroup(g))return false;
+  disposeCall();
   CHAT_GROUP=group;
   document.getElementById("chatTitle").textContent="💬 "+group;
-  const link=callLink(group);
-  document.getElementById("callArea").innerHTML='<a class="callbtn" href="'+link+'" target="_blank" rel="noopener">📞 Join Voice / Video Call</a><p class="sub" style="margin:0 0 14px">Free call room for this group (opens Jitsi Meet). Teacher/Admin starts the call, students join and listen. Internet and microphone permission are needed.</p>';
+  renderCallArea();
   const can=canChat();
   document.getElementById("chatComposer").style.display=can?"block":"none";
   document.getElementById("chatReadOnly").style.display=can?"none":"block";
@@ -471,7 +560,8 @@ function openChat(group){
   CHAT_TIMER=setInterval(loadChat,5000);
   return group;
 }
-function closeChat(){if(CHAT_TIMER)clearInterval(CHAT_TIMER);CHAT_TIMER=null;showSection("students")}
+function openChatAndCall(group){if(openChat(group)===false)return false;setTimeout(()=>joinCall(),300);return true}
+function closeChat(){disposeCall();if(CHAT_TIMER)clearInterval(CHAT_TIMER);CHAT_TIMER=null;showSection("students")}
 function chatHtml(m){
   const when=m.created_at?new Date(m.created_at).toLocaleString():"";
   let body=m.message?'<div>'+esc(m.message)+'</div>':"";
@@ -479,7 +569,7 @@ function chatHtml(m){
   return '<div class="msgb"><b>'+esc(m.sender||"Teacher")+'</b> <span style="color:var(--gold);font-weight:700">'+esc(m.role||"")+'</span>'+body+'<small>'+esc(when)+'</small></div>';
 }
 async function loadChat(){
-  if(!CHAT_GROUP)return;
+  const g=currentGroup(); if(!CHAT_GROUP||!g||!canAccessGroup(g))return;
   let msgs=[];
   try{
     const r=await fetch(SB+"/rest/v1/lgs_chat?select=group_name,sender,role,message,audio,created_at&group_name=eq."+encodeURIComponent(CHAT_GROUP)+"&order=created_at.asc&limit=200",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
