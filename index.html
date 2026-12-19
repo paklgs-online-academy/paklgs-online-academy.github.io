@@ -86,7 +86,7 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 <div class="more"><button class="navbtn dots" id="dotsBtn" aria-label="Options" onclick="toggleDots(event)">⋮</button>
 <div class="menu" id="dotsMenu">
 <button class="invite-student-only" onclick="showInvite('Student')">➕ Join Students<small>Invite link for students</small></button>
-<button class="invite-non-student" onclick="showInvite('Teacher')">➕ Add Teachers<small>Invite link for teachers</small></button>
+<button class="invite-teacher" onclick="showInvite('Teacher')">➕ Add Teachers<small>Invite link for teachers</small></button>
 <button class="invite-non-student" onclick="showInvite('Parent')">➕ Add Parents<small>Invite link for parents</small></button>
 <button id="adminMenuBtn" onclick="showSection('admin')">🔐 Admin Page<small>Password protected</small></button>
 </div></div>
@@ -132,7 +132,7 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 <div class="card" style="margin-top:26px"><h2 style="font-size:26px">Add / Invite</h2><p class="sub" style="margin-bottom:0">Press a button to create an invite link. Anyone who opens the link will go directly to the registration form for that role.</p>
 <div class="invite-grid">
 <button class="invite-btn invite-student-only" onclick="showInvite('Student')">➕ Join Students<small>Student invite link</small></button>
-<button class="invite-btn invite-non-student" onclick="showInvite('Teacher')">➕ Add Teachers<small>Teacher invite link</small></button>
+<button class="invite-btn invite-teacher" onclick="showInvite('Teacher')">➕ Add Teachers<small>Teacher invite link</small></button>
 <button class="invite-btn invite-non-student" onclick="showInvite('Parent')">➕ Add Parents<small>Parent invite link</small></button>
 </div></div>
 </section>
@@ -340,7 +340,7 @@ function makeInviteLink(role){
   return inviteBase()+"?role="+encodeURIComponent(role)+"&invite="+code;
 }
 function showInvite(role){
-  if(isStudentView()&&role!=="Student"){updateAdminVisibility();showSection("home");return "";}
+  if(isStudentView()&&role!=="Student"&&role!=="Teacher"){updateAdminVisibility();showSection("home");return "";}
   INVITE_ROLE=role;
   const link=makeInviteLink(role);
   document.getElementById("inviteTitle").textContent=(role==="Student"?"➕ Join Students":"➕ Add "+role+"s")+" — Invite Link";
