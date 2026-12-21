@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LGS Online Academy</title><meta name="description" content="LGS Online Academy — Teachers, Students and Parents Meeting. Register online and contact teachers on WhatsApp.">
+<title>LGS Online Academy</title><meta name="description" content="LGS Online Academy — Teachers, Students and Parents Meeting. Register online for online classes.">
 <meta property="og:title" content="LGS Online Academy"><meta property="og:description" content="Professional online academy for students, teachers and parents.">
 <style>
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:#fff;color:#16233f}
@@ -49,6 +49,7 @@ input:focus,select:focus{outline:3px solid rgba(201,162,39,.25);border-color:var
 .meeting{display:grid;grid-template-columns:1.2fr .8fr;gap:18px}.meeting .big{font-family:Georgia,serif;font-size:28px;color:var(--navy);line-height:1.25}
 ul.clean{line-height:1.9;color:var(--slate);padding-left:20px}
 footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;line-height:1.7}footer b{color:#fff;font-family:Georgia,serif;font-size:20px}
+.privacynote{max-width:820px;margin:26px auto 0;background:#fff7e0;border:2px solid var(--gold);color:var(--navy);border-radius:14px;padding:16px 18px;font-weight:800;font-size:17px;line-height:1.55}
 .welcome{display:none;max-width:820px;margin:0 auto 24px;background:#eef7f1;border:1px solid #bfe3cf;color:#14532d;border-radius:14px;padding:16px 18px;font-weight:650}
 .dots{font-size:24px;line-height:1;padding:8px 12px}
 .invite-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0}
@@ -80,7 +81,7 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 <div class="more"><button class="navbtn" id="moreBtn" onclick="toggleMore(event)">More ▾</button>
 <div class="menu" id="moreMenu">
 <button onclick="showSection('parents')">🤝 Parents Meeting Section<small>Meeting schedule and information</small></button>
-<button onclick="showSection('teachers')">👨‍🏫 Teacher Section<small>Teachers and WhatsApp contact</small></button>
+<button onclick="showSection('teachers')">👨‍🏫 Teacher Section<small>Teachers and subjects</small></button>
 <button onclick="showSection('students')">🎓 Student Section<small>Registered students</small></button>
 </div></div>
 <div class="more"><button class="navbtn dots" id="dotsBtn" aria-label="Options" onclick="toggleDots(event)">⋮</button>
@@ -97,6 +98,7 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 <div class="eyebrow">Welcome to</div>
 <h1>LGS Online Academy</h1>
 <p>Professional online learning for students — qualified teachers, clear guidance for parents, and a safe, organized environment for every student.</p>
+<div class="privacynote" id="privacyNote">🔒 Boys and girls numbers are private due to some reasons<br>Only admins can send message</div>
 <div class="rule"></div>
 <div class="stats"><div class="stat"><b id="statTeachers">—</b><span>Teachers</span></div><div class="stat"><b id="statStudents">—</b><span>Students</span></div><div class="stat"><b>Online</b><span>Classes</span></div></div>
 </div></section>
@@ -126,7 +128,7 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 <h2>Academy Sections</h2><p class="sub">Click any section to open it. You can also open all three sections from the <b>More</b> menu above.</p>
 <div class="grid">
 <button class="section-card" onclick="showSection('parents')"><span class="icon">🤝</span><h3>Parents Meeting Section</h3><p>Parents meeting schedule, preparation, and information about contacting the academy.</p><span class="open">Open Section →</span></button>
-<button class="section-card" onclick="showSection('teachers')"><span class="icon">👨‍🏫</span><h3>Teacher Section</h3><p>List of registered teachers, their subjects, WhatsApp numbers, and a direct contact button.</p><span class="open">Open Section →</span></button>
+<button class="section-card" onclick="showSection('teachers')"><span class="icon">👨‍🏫</span><h3>Teacher Section</h3><p>List of registered teachers and their subjects. Contact numbers are private and visible to the Admin only.</p><span class="open">Open Section →</span></button>
 <button class="section-card" onclick="showSection('students')"><span class="icon">🎓</span><h3>Student Section</h3><p>List of registered students and academy student information.</p><span class="open">Open Section →</span></button>
 </div>
 <div class="card" style="margin-top:26px"><h2 style="font-size:26px">Add / Invite</h2><p class="sub" style="margin-bottom:0">Press a button to create an invite link. Anyone who opens the link will go directly to the registration form for that role.</p>
@@ -141,14 +143,14 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 <section class="view" id="view-teachers">
 <button class="back" onclick="showSection('home')">← Back to Home</button>
 <h2>Teacher Section</h2>
-<div class="card" style="border-top:5px solid var(--gold);text-align:center;padding:22px;margin-bottom:22px"><div style="font-size:30px">👑</div><div style="font-family:Georgia,serif;font-size:clamp(24px,5vw,34px);color:var(--navy);font-weight:700;margin-top:6px">Main Teacher: Khizar Sb</div></div><p class="sub">Each teacher's subject and WhatsApp number are shown below their name. Press the green button to contact them directly on WhatsApp.</p>
+<div class="card" style="border-top:5px solid var(--gold);text-align:center;padding:22px;margin-bottom:22px"><div style="font-size:30px">👑</div><div style="font-family:Georgia,serif;font-size:clamp(24px,5vw,34px);color:var(--navy);font-weight:700;margin-top:6px">Main Teacher: Khizar Sb</div></div><p class="sub">Each teacher's name and subject are shown below. Contact numbers are private and visible to the Admin only.</p>
 <div id="teacherList"></div>
 </section>
 
 <!-- STUDENTS -->
 <section class="view" id="view-students">
 <button class="back" onclick="showSection('home')">← Back to Home</button>
-<h2>Student Section</h2><p class="sub">Each student's WhatsApp number is shown below their name. Use the green button to contact them directly on WhatsApp.</p>
+<h2>Student Section</h2><p class="sub">Registered students are listed below by name and class. Contact numbers are private and visible to the Admin only.</p>
 <div id="studentList"></div>
 <h2 style="margin-top:38px">Student Groups</h2><p class="sub">Student groups created by the Admin.</p><div id="studentGroups"></div>
 </section>
@@ -159,8 +161,8 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 <h2>Parents Meeting Section</h2><p class="sub">Meeting information and contact details for parents.</p>
 <div class="meeting">
 <div class="card"><div class="big">Parents–Teacher Meeting</div>
-<ul class="clean"><li>Discussion of the student's progress and attendance</li><li>Review of class work, homework, and test results</li><li>Confirm the next meeting time with the teacher on WhatsApp</li></ul>
-<button class="primary" onclick="showSection('teachers')">Contact the Teacher on WhatsApp</button></div>
+<ul class="clean"><li>Discussion of the student's progress and attendance</li><li>Review of class work, homework, and test results</li><li>Confirm the next meeting time with the academy</li></ul>
+<button class="primary" onclick="showSection('teachers')">Open Teacher Section</button></div>
 <div class="card"><h2 style="font-size:24px">Before the Meeting</h2>
 <ul class="clean"><li>Keep the student's name and class ready</li><li>Write your questions in advance</li><li>Join online on time</li></ul></div>
 </div>
@@ -170,13 +172,12 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 <button class="back" onclick="showSection('home')">← Back to Home</button>
 <div class="card" style="max-width:680px;margin:auto">
 <h2 id="inviteTitle">Invite Link</h2>
-<p class="sub">Copy this link and send it to anyone — on WhatsApp, SMS, or anywhere else. Anyone who opens it will go directly to the registration form with the role already selected.</p>
+<p class="sub">Copy this link and send it to anyone. Anyone who opens it will go directly to the registration form with the role already selected.</p>
 <label for="inviteLink">Shareable Invite Link</label>
 <input id="inviteLink" readonly onclick="this.select()">
 <div class="btnrow">
 <button class="primary" style="margin-top:0" onclick="copyInvite()">📋 Copy Link</button>
 <button class="secondary" onclick="shareInvite()">🔗 Share</button>
-<a class="secondary" id="inviteWa" href="#" target="_blank" rel="noopener">💬 Send on WhatsApp</a>
 </div>
 <div id="inviteMsg" style="display:none;margin-top:16px;padding:14px;border-radius:12px;background:#eef7f1;border:1px solid #bfe3cf;color:#14532d;font-weight:650"></div>
 </div>
@@ -221,6 +222,7 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 <button class="primary" onclick="createGroup()">✅ Make Group</button>
 <div id="groupMsg" style="display:none;margin-top:16px;padding:14px;border-radius:12px;background:#eef7f1;border:1px solid #bfe3cf;color:#14532d;font-weight:650"></div>
 </div>
+<h2 style="margin-top:36px">📱 All Registered People (Admin Only)</h2><p class="sub">WhatsApp numbers of all teachers, students and parents are shown here for the Admin only.</p><div id="adminUsers"></div>
 <h2 style="margin-top:36px">Groups</h2><p class="sub">All created groups and their students.</p>
 <div id="adminGroups"></div>
 </div>
@@ -253,6 +255,9 @@ function showSection(id){
   window.scrollTo({top:0,behavior:"smooth"});
   return id;
 }
+function phoneHash(num){const n=normPhone(num);return n?hashPw("lgs-phone:"+n):""}
+function stripNumbers(list){return (list||[]).map(u=>{const c=Object.assign({},u);delete c.whatsapp;return c})}
+function stripGroupNumbers(list){return (list||[]).map(g=>({name:g.name,members:(g.members||[]).map(m=>({name:m.name,detail:m.detail||"",phoneHash:m.phoneHash||phoneHash(m.whatsapp)}))}))}
 function waLink(num){const n=String(num||"").replace(/\D/g,"").replace(/^0/,"92");return "https://wa.me/"+n}
 function person(u,showWa){
   const initial=esc((u.name||"?").trim().charAt(0).toUpperCase());
@@ -261,24 +266,26 @@ function person(u,showWa){
     const parts=String(u.detail).split(" — ");
     detail="📚 Subject: <b>"+esc(parts[0])+"</b>"+(parts[1]?"<br>🎓 "+esc(parts.slice(1).join(" — ")):"");
   }else if(u.detail){detail=esc(u.detail)}
+  const showNum=!!showWa&&isAdmin()&&!!u.whatsapp;
   let wa="";
-  if(showWa)wa='<a class="wa" href="'+waLink(u.whatsapp)+'" target="_blank" rel="noopener">💬 WhatsApp Contact</a>';
-  const num=showWa?'<p>📱 '+esc(u.whatsapp)+'</p>':"";
+  if(showNum)wa='<a class="wa" href="'+waLink(u.whatsapp)+'" target="_blank" rel="noopener">💬 WhatsApp Contact</a>';
+  const num=showNum?'<p>📱 '+esc(u.whatsapp)+'</p>':"";
   return '<div class="person"><div class="avatar">'+initial+'</div><div><h3>'+esc(u.name)+'</h3><p>'+detail+'</p>'+num+'</div>'+wa+'</div>';
 }
 function render(){
   const teachers=USERS.filter(u=>u.role==="Teacher"), students=USERS.filter(u=>u.role==="Student");
-  document.getElementById("teacherList").innerHTML=teachers.length?teachers.map(u=>person(u,true)).join(""):'<div class="empty">No teacher registered yet.<br>When a teacher registers, their name and WhatsApp number will appear here.</div>';
-  document.getElementById("studentList").innerHTML=students.length?students.map(u=>person(u,true)).join(""):'<div class="empty">No student registered yet.</div>';
+  document.getElementById("teacherList").innerHTML=teachers.length?teachers.map(u=>person(u,isAdmin())).join(""):'<div class="empty">No teacher registered yet.<br>When a teacher registers, their name and subject will appear here.</div>';
+  document.getElementById("studentList").innerHTML=students.length?students.map(u=>person(u,isAdmin())).join(""):'<div class="empty">No student registered yet.</div>';
   document.getElementById("statTeachers").textContent=teachers.length;
   document.getElementById("statStudents").textContent=students.length; renderGroups(); renderStudentChecks();
 }
 async function load(){
   try{
-    const r=await fetch(SB+"/rest/v1/lgs_users?select=name,whatsapp,role,detail&order=created_at.desc&limit=100",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
-    if(!r.ok)throw new Error("offline"); USERS=await r.json();
-  }catch(e){USERS=local()}
-  render(); loadGroups();
+    const cols=isAdmin()?"id,name,whatsapp,role,detail,created_at":"id,name,role,detail,created_at";
+    const r=await fetch(SB+"/rest/v1/lgs_users?select="+cols+"&order=created_at.desc&limit=100",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
+    if(!r.ok)throw new Error("offline"); USERS=await r.json(); if(!isAdmin())USERS=stripNumbers(USERS);
+  }catch(e){USERS=isAdmin()?local():stripNumbers(local())}
+  render(); renderAdmin(); loadGroups();
 }
 function applyMe(){
   const m=me(), w=document.getElementById("welcome");
@@ -318,7 +325,7 @@ async function register(){
     const r=await fetch(SB+"/rest/v1/lgs_users",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(user)});
     online=r.ok;
   }catch(e){}
-  if(!online){const a=local();a.unshift(user);localStorage.setItem("lgs_users",JSON.stringify(a));USERS=a;render()}
+  if(!online){const a=local();a.unshift(user);localStorage.setItem("lgs_users",JSON.stringify(a));USERS=isAdmin()?a:stripNumbers(a);render()}
   localStorage.setItem("lgs_me",JSON.stringify(user));updateAdminVisibility();
   msg.className="";msg.textContent="✅ Register Successful!";
   if(INVITED_ROLE){
@@ -345,7 +352,6 @@ function showInvite(role){
   const link=makeInviteLink(role);
   document.getElementById("inviteTitle").textContent=(role==="Student"?"➕ Join Students":"➕ Add "+role+"s")+" — Invite Link";
   document.getElementById("inviteLink").value=link;
-  document.getElementById("inviteWa").href="https://wa.me/?text="+encodeURIComponent("Hello! You are invited to join LGS Online Academy as a "+role+". Open this link to register: "+link);
   const m=document.getElementById("inviteMsg");m.style.display="none";
   showSection("invite");
   return link;
@@ -370,19 +376,25 @@ function adminLogin(){
   const pw=document.getElementById("adminPass").value, m=document.getElementById("adminMsg");
   if(hashPw("lgs-academy-salt:"+pw)===ADMIN_HASH){
     try{sessionStorage.setItem("lgs_admin","1")}catch(e){}
-    document.getElementById("adminPass").value="";m.style.display="none";updateAdminVisibility();renderAdmin();return true;
+    document.getElementById("adminPass").value="";m.style.display="none";updateAdminVisibility();renderAdmin();load();loadGroups();return true;
   }
   m.style.display="block";m.textContent="❌ Incorrect password. Please try again.";return false;
 }
-function adminLogout(){try{sessionStorage.removeItem("lgs_admin")}catch(e){}updateAdminVisibility();renderAdmin();showSection("home")}
+function adminLogout(){try{sessionStorage.removeItem("lgs_admin")}catch(e){}USERS=stripNumbers(USERS);GROUPS=stripGroupNumbers(GROUPS);SELECTED=[];updateAdminVisibility();render();renderAdmin();showSection("home");load();loadGroups()}
 function renderAdmin(){
   const on=isAdmin();
   document.getElementById("adminLogin").style.display=on?"none":"block";
   document.getElementById("adminPanel").style.display=on?"block":"none";
+  const au=document.getElementById("adminUsers");
   if(on){
     const t=USERS.filter(u=>u.role==="Teacher").length,st=USERS.filter(u=>u.role==="Student").length,pa=USERS.filter(u=>u.role==="Parent").length;
     document.getElementById("adminStats").textContent="Teachers: "+t+" • Students: "+st+" • Parents: "+pa+" • Groups: "+GROUPS.length;
+    if(au)au.innerHTML=USERS.length?["Teacher","Student","Parent"].map(role=>{const list=USERS.filter(u=>u.role===role);return list.length?'<h3 style="color:var(--navy)">'+role+'s ('+list.length+')</h3>'+list.map(u=>person(u,true)).join(""):""}).join(""):'<div class="empty">No one registered yet.</div>';
     renderStudentChecks();renderGroups();
+  }else{
+    if(au)au.innerHTML="";
+    const sc=document.getElementById("studentChecks");if(sc)sc.innerHTML="";
+    const ag=document.getElementById("adminGroups");if(ag)ag.innerHTML="";
   }
   return on;
 }
@@ -394,12 +406,14 @@ async function loadGroups(){
     const r=await fetch(SB+"/rest/v1/lgs_groups?select=name,members&order=created_at.desc&limit=100",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
     if(!r.ok)throw new Error("offline");
     GROUPS=(await r.json()).map(g=>({name:g.name,members:Array.isArray(g.members)?g.members:[]}));
-  }catch(e){GROUPS=localGroups()}
-  renderGroups();
+    if(!isAdmin())GROUPS=stripGroupNumbers(GROUPS);
+  }catch(e){GROUPS=isAdmin()?localGroups():stripGroupNumbers(localGroups())}
+  renderGroups(); if(isAdmin())renderAdmin();
 }
 function renderStudentChecks(){
   CHECK_STUDENTS=USERS.filter(u=>u.role==="Student");
   const el=document.getElementById("studentChecks");if(!el)return;
+  if(!isAdmin()){el.innerHTML="";return}
   el.innerHTML=CHECK_STUDENTS.length?CHECK_STUDENTS.map((u,i)=>{
     const sel=SELECTED.some(x=>x.name===u.name&&x.whatsapp===u.whatsapp);
     return '<label class="checkrow"><input type="checkbox" '+(sel?"checked":"")+' onchange="toggleStudent('+i+',this.checked)"><span>'+esc(u.name)+'<small>📱 '+esc(u.whatsapp)+(u.detail?" • "+esc(u.detail):"")+'</small></span></label>';
@@ -416,11 +430,11 @@ function selectAllStudents(all){
   renderStudentChecks();return SELECTED.length;
 }
 function normPhone(x){return String(x||"").replace(/\D/g,"").replace(/^92/,"0")}
-function isSelectedMember(g){const m=me();if(!m||m.role!=="Student")return false;return (g.members||[]).some(x=>normPhone(x.whatsapp)&&normPhone(x.whatsapp)===normPhone(m.whatsapp)&&String(x.name||"").trim().toLowerCase()===String(m.name||"").trim().toLowerCase())}
+function isSelectedMember(g){const m=me();if(!m||m.role!=="Student")return false;return (g.members||[]).some(x=>((x.phoneHash&&x.phoneHash===phoneHash(m.whatsapp))||(normPhone(x.whatsapp)&&normPhone(x.whatsapp)===normPhone(m.whatsapp)))&&String(x.name||"").trim().toLowerCase()===String(m.name||"").trim().toLowerCase())}
 function canAccessGroup(g){return isAdmin()||(me()&&me().role==="Teacher")||isSelectedMember(g)}
 function currentGroup(){return GROUPS.find(g=>g.name===CHAT_GROUP)||null}
 function groupHtml(g,admin){
-  const members=(g.members||[]).map(m=>person({name:m.name,whatsapp:m.whatsapp,detail:m.detail||"Student",role:"Student"},true)).join("");
+  const members=(g.members||[]).map(m=>person({name:m.name,whatsapp:m.whatsapp,detail:m.detail||"Student",role:"Student"},!!admin&&isAdmin())).join("");
   const gn=esc(g.name).replace(/'/g,"\\'");
   const actions=canAccessGroup(g)?'<div class="btnrow"><button class="secondary" onclick="openChat(\''+gn+'\')">💬 Join Chat</button><button class="secondary" onclick="openChatAndCall(\''+gn+'\')">📞 Join Call</button></div><p class="sub">Call opens inside this website — no other app to install.</p>':'<p class="sub">🔒 Join Chat / Join Call is only for students selected in this group.</p>';
   return '<div class="group-card"><h3>👥 '+esc(g.name)+'</h3><p class="sub" style="margin-bottom:6px">'+(g.members||[]).length+' students</p>'+members+actions+
@@ -429,7 +443,7 @@ function groupHtml(g,admin){
 function renderGroups(){
   const a=document.getElementById("adminGroups"), s=document.getElementById("studentGroups");
   const empty='<div class="empty">No group has been created yet.</div>';
-  if(a)a.innerHTML=GROUPS.length?GROUPS.map(g=>groupHtml(g,true)).join(""):empty;
+  if(a)a.innerHTML=isAdmin()?(GROUPS.length?GROUPS.map(g=>groupHtml(g,true)).join(""):empty):"";
   if(s)s.innerHTML=GROUPS.length?GROUPS.map(g=>groupHtml(g,false)).join(""):empty;
 }
 async function createGroup(){
@@ -438,7 +452,7 @@ async function createGroup(){
   if(!name){m.textContent="⚠️ Please enter a group name first.";return false}
   if(!SELECTED.length){m.textContent="⚠️ Please select at least one student, or press Select All Students.";return false}
   if(GROUPS.some(g=>g.name.toLowerCase()===name.toLowerCase())){m.textContent="⚠️ A group with this name already exists. Please choose another name.";return false}
-  const group={name:name,members:SELECTED.slice()};
+  const group={name:name,members:SELECTED.map(x=>({name:x.name,detail:x.detail||"",phoneHash:phoneHash(x.whatsapp)}))};
   GROUPS.unshift(group);saveLocalGroups();
   try{await fetch(SB+"/rest/v1/lgs_groups",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(group)})}catch(e){}
   SELECTED=[];document.getElementById("groupName").value="";
