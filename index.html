@@ -71,7 +71,7 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 .msgb audio{width:100%;margin-top:8px}
 .chatrow{display:flex;gap:10px;margin-top:14px}.chatrow input{flex:1}.chatrow button{flex:0 0 auto}
 .callbtn{display:inline-block;background:var(--green);color:#fff;text-decoration:none;font:inherit;font-weight:800;padding:14px 18px;border:0;border-radius:12px;margin:10px 0;cursor:pointer}.callbtn:disabled{opacity:.65;cursor:wait}.callbtn.leave{background:#b91c1c}#jitsiCall{width:100%;height:min(72vh,640px);min-height:440px;margin:6px 0 18px;border-radius:16px;overflow:hidden;background:#0b1220;border:1px solid var(--line)}#jitsiCall iframe{width:100%!important;height:100%!important;border:0;display:block}#callStatus{font-weight:700;color:var(--navy);margin:4px 0 10px}@media(max-width:760px){#jitsiCall{height:70vh;min-height:480px}}
-.smallbtn{border:0;background:none;color:var(--navy);text-decoration:underline;cursor:pointer;font:inherit;font-weight:700}
+.blockedbadge{display:inline-block;background:#b91c1c;color:#fff;font-weight:800;padding:4px 10px;border-radius:99px;font-size:13px;margin-top:6px}.blockbtn{margin-left:auto;border:0;font:inherit;font-weight:800;padding:12px 16px;border-radius:12px;cursor:pointer;white-space:nowrap}.blockbtn.block{background:#b91c1c;color:#fff}.blockbtn.unblock{background:#128c4a;color:#fff}body.blocked-mode header,body.blocked-mode .hero,body.blocked-mode footer,body.blocked-mode .topbar{display:none!important}.blockedcard{max-width:620px;margin:auto;text-align:center;border-top:6px solid #b91c1c}.blockedcard .big{font-size:54px}.smallbtn{border:0;background:none;color:var(--navy);text-decoration:underline;cursor:pointer;font:inherit;font-weight:700}
 @media(max-width:760px){.grid,.meeting{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr 1fr;gap:8px}.stat{padding:12px 6px}.stat b{font-size:20px}.brand span{display:none}.brand b{font-size:17px}.nav{padding:11px 14px}.navbtn{padding:10px 9px}.person{align-items:flex-start;flex-wrap:wrap}.wa{margin-left:70px}.topbar .wrap{justify-content:center}.topbar .right{display:none}}
 </style></head><body>
 <div class="topbar"><div class="wrap"><span>Admissions Open — Online Classes</span><span class="right">Students • Teachers • Parents</span></div></div>
@@ -198,6 +198,15 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 <p class="sub" id="chatReadOnly" style="display:none;margin-top:16px">👀 You can read and listen to messages here. Only Teachers and the Admin can send messages.</p>
 </section>
 
+<!-- BLOCKED -->
+<section class="view" id="view-blocked">
+<div class="card blockedcard"><div class="big">🚫</div>
+<h2>You are blocked by admin</h2>
+<p class="sub">Your access to LGS Online Academy has been blocked by the Admin. You cannot open sections, group chat, calls or invite links.</p>
+<p class="sub">If you think this is a mistake, please contact the academy Admin. After the Admin unblocks you, press Check Again.</p><button class="primary" onclick="checkMyBlocked()">Check Again</button><br><button class="smallbtn" onclick="adminFromBlocked()">Admin Login</button>
+</div>
+</section>
+
 <!-- ADMIN -->
 <section class="view" id="view-admin">
 <button class="back" onclick="showSection('home')">← Back to Home</button>
@@ -222,7 +231,7 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 <button class="primary" onclick="createGroup()">✅ Make Group</button>
 <div id="groupMsg" style="display:none;margin-top:16px;padding:14px;border-radius:12px;background:#eef7f1;border:1px solid #bfe3cf;color:#14532d;font-weight:650"></div>
 </div>
-<h2 style="margin-top:36px">📱 All Registered People (Admin Only)</h2><p class="sub">WhatsApp numbers of all teachers, students and parents are shown here for the Admin only.</p><div id="adminUsers"></div>
+<h2 style="margin-top:36px">📱 All Registered People (Admin Only)</h2><p class="sub">WhatsApp numbers of all teachers, students and parents are shown here for the Admin only. Use Block / Unblock to stop or restore access for any person.</p><div id="adminBlockMsg" style="display:none;margin-bottom:16px;padding:14px;border-radius:12px;background:#fff7e0;border:1px solid var(--gold);color:var(--navy);font-weight:650"></div><div id="adminUsers"></div>
 <h2 style="margin-top:36px">Groups</h2><p class="sub">All created groups and their students.</p>
 <div id="adminGroups"></div>
 </div>
@@ -233,7 +242,7 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 
 <script>
 const SB="https://chbzcdvvbhwdrfqzihgh.supabase.co", KEY="sb_publishable_fK77pN-5b07Ts4oMgLx6iA_skdj4XSA";
-let USERS=[], GROUPS=[], CHECK_STUDENTS=[], SELECTED=[];
+let USERS=[], GROUPS=[], CHECK_STUDENTS=[], SELECTED=[], BLOCKED_ME=false, BLOCKED_CHECKED=false, ALLOW_ADMIN_FROM_BLOCKED=false;
 const ADMIN_HASH="9baee86dc5fe4392";
 const PARAMS=new URLSearchParams(location.search||"");
 let INVITED_ROLE=["Student","Teacher","Parent"].includes(PARAMS.get("role"))?PARAMS.get("role"):"";
@@ -247,7 +256,10 @@ function toggleDots(e){e.stopPropagation();const m=document.getElementById("dots
 document.addEventListener("click",closeMenus);
 function showSection(id){
   if(id!=="chat"){try{disposeCall()}catch(e){}}
-  if(id==="admin"&&!canSeeAdmin()){id="home"}
+  if(BLOCKED_ME&&!isAdmin()&&!(id==="admin"&&ALLOW_ADMIN_FROM_BLOCKED))id="blocked";
+  else if(id==="blocked"&&!BLOCKED_ME)id="home";
+  if(id==="admin"&&!canSeeAdmin()&&!ALLOW_ADMIN_FROM_BLOCKED){id="home"}
+  if(id==="blocked")document.body.classList.add("blocked-mode");
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
   const el=document.getElementById("view-"+id); if(el)el.classList.add("active");
   document.querySelectorAll("[data-nav]").forEach(b=>b.classList.toggle("active",b.dataset.nav===id));
@@ -257,6 +269,47 @@ function showSection(id){
 }
 function phoneHash(num){const n=normPhone(num);return n?hashPw("lgs-phone:"+n):""}
 function stripNumbers(list){return (list||[]).map(u=>{const c=Object.assign({},u);delete c.whatsapp;return c})}
+function localBlockedPhones(){try{return JSON.parse(localStorage.getItem("lgs_blocked_phones")||"[]")}catch(e){return[]}}
+function saveLocalBlockedPhone(num,blocked){try{let a=localBlockedPhones().filter(x=>normPhone(x)!==normPhone(num));if(blocked&&num)a.push(normPhone(num));localStorage.setItem("lgs_blocked_phones",JSON.stringify(a))}catch(e){}}
+function isLocallyBlocked(num){return !!num&&localBlockedPhones().some(x=>normPhone(x)===normPhone(num))}
+function phoneVariants(num){const n=normPhone(num),d=String(num||"").replace(/\D/g,"");const v=[String(num||"").trim(),n,d];if(n.startsWith("0")){v.push("92"+n.slice(1));v.push("+92"+n.slice(1))}return [...new Set(v.filter(Boolean))]}
+function meMatchesUser(u){const m=me();if(!m||!u)return false;if(u.whatsapp&&m.whatsapp)return normPhone(u.whatsapp)===normPhone(m.whatsapp);return String(u.name||"").trim().toLowerCase()===String(m.name||"").trim().toLowerCase()&&u.role===m.role}
+function blockedIdentity(){try{const ph=localStorage.getItem("lgs_blocked_phone");if(!ph)return null;return{whatsapp:ph,name:localStorage.getItem("lgs_blocked_name")||"",role:localStorage.getItem("lgs_blocked_role")||"Student"}}catch(e){return null}}
+function showBlocked(){
+  BLOCKED_ME=true;document.body.classList.add("blocked-mode");
+  // Throw the blocked user out: clear their session/registration on this device.
+  const m=me()||blockedIdentity();
+  try{
+    if(m&&m.whatsapp){localStorage.setItem("lgs_blocked_phone",normPhone(m.whatsapp));localStorage.setItem("lgs_blocked_name",m.name||"");localStorage.setItem("lgs_blocked_role",m.role||"Student")}
+    localStorage.removeItem("lgs_me");
+    if(!isAdmin())sessionStorage.removeItem("lgs_admin");
+  }catch(e){}
+  try{disposeCall()}catch(e){}
+  if(typeof CHAT_TIMER!=="undefined"&&CHAT_TIMER){clearInterval(CHAT_TIMER);CHAT_TIMER=null}
+  CHAT_GROUP=""; SELECTED=[];
+  ["welcome","teacherList","studentList","studentGroups","adminUsers","adminGroups","studentChecks","chatBox","callArea"].forEach(id=>{const el=document.getElementById(id);if(el){el.innerHTML="";if(id==="welcome")el.style.display="none"}});
+  updateAdminVisibility();showSection("blocked");return true;
+}
+function clearBlocked(){BLOCKED_ME=false;ALLOW_ADMIN_FROM_BLOCKED=false;document.body.classList.remove("blocked-mode");try{localStorage.removeItem("lgs_blocked_phone");localStorage.removeItem("lgs_blocked_name");localStorage.removeItem("lgs_blocked_role")}catch(e){}updateAdminVisibility()}
+function adminFromBlocked(){ALLOW_ADMIN_FROM_BLOCKED=true;showSection("admin");return true}
+async function checkMyBlocked(){
+  const m=me()||blockedIdentity(); if(ALLOW_ADMIN_FROM_BLOCKED&&!isAdmin())return BLOCKED_ME; if(!m||isAdmin()){if(!m&&!blockedIdentity())BLOCKED_ME=false;return BLOCKED_ME}
+  if(isLocallyBlocked(m.whatsapp))return showBlocked();
+  const fromList=USERS.find(u=>meMatchesUser(u));
+  if(fromList&&fromList.blocked===true)return showBlocked();
+  // Targeted check by own number only (does not fetch other people's numbers).
+  for(const v of phoneVariants(m.whatsapp)){
+    try{
+      const r=await fetch(SB+"/rest/v1/lgs_users?select=blocked&whatsapp=eq."+encodeURIComponent(v)+"&limit=5",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
+      if(!r.ok)break; // blocked column may not exist yet: fail open gracefully
+      const rows=await r.json();
+      if(rows.some(x=>x.blocked===true))return showBlocked();
+      if(rows.length){if(BLOCKED_ME&&!isLocallyBlocked(m.whatsapp)){clearBlocked();applyMe();load()}return false}
+    }catch(e){break}
+  }
+  BLOCKED_CHECKED=true;
+  return BLOCKED_ME;
+}
 function stripGroupNumbers(list){return (list||[]).map(g=>({name:g.name,members:(g.members||[]).map(m=>({name:m.name,detail:m.detail||"",phoneHash:m.phoneHash||phoneHash(m.whatsapp)}))}))}
 function waLink(num){const n=String(num||"").replace(/\D/g,"").replace(/^0/,"92");return "https://wa.me/"+n}
 function person(u,showWa){
@@ -270,10 +323,39 @@ function person(u,showWa){
   let wa="";
   if(showNum)wa='<a class="wa" href="'+waLink(u.whatsapp)+'" target="_blank" rel="noopener">💬 WhatsApp Contact</a>';
   const num=showNum?'<p>📱 '+esc(u.whatsapp)+'</p>':"";
-  return '<div class="person"><div class="avatar">'+initial+'</div><div><h3>'+esc(u.name)+'</h3><p>'+detail+'</p>'+num+'</div>'+wa+'</div>';
+  const badge=(isAdmin()&&u.blocked)?'<br><span class="blockedbadge">🚫 Blocked</span>':"";
+  return '<div class="person"><div class="avatar">'+initial+'</div><div><h3>'+esc(u.name)+'</h3><p>'+detail+'</p>'+num+badge+'</div>'+wa+'</div>';
+}
+function adminPerson(u){
+  const i=USERS.indexOf(u);
+  const btn=u.blocked
+    ?'<button class="blockbtn unblock" onclick="toggleBlock('+i+')">✅ Unblock</button>'
+    :'<button class="blockbtn block" onclick="toggleBlock('+i+')">🚫 Block</button>';
+  return person(u,true).replace(/<\/div>$/,btn+"</div>");
+}
+async function toggleBlock(i){
+  if(!isAdmin())return false;
+  const u=USERS[i]; if(!u)return false;
+  const target=!u.blocked;
+  const ok=confirm(target?("Block "+u.name+" ("+u.role+")?\n\nThey will not be able to use LGS Online Academy, sections, group chat or calls until you unblock them."):("Unblock "+u.name+" ("+u.role+")?\n\nTheir access will be restored."));
+  if(!ok)return false;
+  u.blocked=target;
+  if(u.whatsapp)saveLocalBlockedPhone(u.whatsapp,target);
+  // update local copy if present
+  try{const a=local().map(x=>normPhone(x.whatsapp)===normPhone(u.whatsapp)?Object.assign({},x,{blocked:target}):x);localStorage.setItem("lgs_users",JSON.stringify(a))}catch(e){}
+  let saved=false, setupMissing=false;
+  try{
+    const filter=u.id?("id=eq."+encodeURIComponent(u.id)):("whatsapp=eq."+encodeURIComponent(u.whatsapp||""));
+    const r=await fetch(SB+"/rest/v1/lgs_users?"+filter,{method:"PATCH",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({blocked:target})});
+    saved=r.ok; if(!r.ok)setupMissing=true;
+  }catch(e){setupMissing=true}
+  const m=document.getElementById("adminBlockMsg");
+  if(m){m.style.display="block";m.textContent=saved?("✅ "+u.name+(target?" has been blocked.":" has been unblocked.")):("⚠️ "+u.name+(target?" is blocked on this device":" is unblocked on this device")+", but the online block setting is not ready yet. Please run the one-time block setup (SQL) in Supabase, then press Block/Unblock again so it works on all phones.");}
+  render(); renderAdmin(); checkMyBlocked();
+  return saved;
 }
 function render(){
-  const teachers=USERS.filter(u=>u.role==="Teacher"), students=USERS.filter(u=>u.role==="Student");
+  const visible=isAdmin()?USERS:USERS.filter(u=>!u.blocked); const teachers=visible.filter(u=>u.role==="Teacher"), students=visible.filter(u=>u.role==="Student");
   document.getElementById("teacherList").innerHTML=teachers.length?teachers.map(u=>person(u,isAdmin())).join(""):'<div class="empty">No teacher registered yet.<br>When a teacher registers, their name and subject will appear here.</div>';
   document.getElementById("studentList").innerHTML=students.length?students.map(u=>person(u,isAdmin())).join(""):'<div class="empty">No student registered yet.</div>';
   document.getElementById("statTeachers").textContent=teachers.length;
@@ -281,20 +363,27 @@ function render(){
 }
 async function load(){
   try{
-    const cols=isAdmin()?"id,name,whatsapp,role,detail,created_at":"id,name,role,detail,created_at";
-    const r=await fetch(SB+"/rest/v1/lgs_users?select="+cols+"&order=created_at.desc&limit=100",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
+    const cols=isAdmin()?"id,name,whatsapp,role,detail,blocked,created_at":"id,name,role,detail,blocked,created_at";
+    let r=await fetch(SB+"/rest/v1/lgs_users?select="+cols+"&order=created_at.desc&limit=100",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
+    if(!r.ok){ // blocked column may not exist yet: retry without it
+      const cols2=isAdmin()?"id,name,whatsapp,role,detail,created_at":"id,name,role,detail,created_at";
+      r=await fetch(SB+"/rest/v1/lgs_users?select="+cols2+"&order=created_at.desc&limit=100",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
+    }
     if(!r.ok)throw new Error("offline"); USERS=await r.json(); if(!isAdmin())USERS=stripNumbers(USERS);
   }catch(e){USERS=isAdmin()?local():stripNumbers(local())}
-  render(); renderAdmin(); loadGroups();
+  render(); renderAdmin(); loadGroups(); checkMyBlocked();
 }
 function applyMe(){
   const m=me(), w=document.getElementById("welcome");
+  if(!isAdmin()&&blockedIdentity()&&!m){BLOCKED_ME=true;showBlocked();checkMyBlocked();return}
   if(INVITED_ROLE){
     document.getElementById("role").value=INVITED_ROLE; roleChanged();
     w.style.display="block";
     w.innerHTML="🎉 You have been invited to LGS Online Academy as a <b>"+esc(INVITED_ROLE)+"</b>. Please register below.";
     showSection("register"); return;
   }
+  if(m&&isLocallyBlocked(m.whatsapp)&&!isAdmin()){showBlocked();return}
+  if(m&&!isAdmin())checkMyBlocked();
   if(m){
     w.style.display="block";
     w.innerHTML="✅ Register Successful! Welcome, <b>"+esc(m.name)+"</b> ("+esc(m.role)+"). &nbsp;<button class='smallbtn' onclick='resetRegister()'>Register another person</button>";
@@ -307,7 +396,7 @@ function roleChanged(){
   document.getElementById("detailLabel").innerHTML=(r==="Teacher"?"Class / Level":r==="Parent"?"Student's Class":"Class")+' <span style="color:#5b6b84;font-weight:400">(optional)</span>';
   return r;
 }
-function resetRegister(){INVITED_ROLE="";setTimeout(updateAdminVisibility,0);localStorage.removeItem("lgs_me");document.getElementById("welcome").style.display="none";showSection("register")}
+function resetRegister(){clearBlocked();BLOCKED_ME=false;INVITED_ROLE="";setTimeout(updateAdminVisibility,0);localStorage.removeItem("lgs_me");document.getElementById("welcome").style.display="none";showSection("register")}
 async function register(){
   const name=document.getElementById("name").value.trim(),
         whatsapp=document.getElementById("whatsapp").value.trim(),
@@ -320,6 +409,24 @@ async function register(){
   if(role==="Teacher"&&!subject){msg.className="err";msg.textContent="⚠️ Teachers must select the subject they teach.";return}
   const finalDetail=role==="Teacher"?(subject+(detail?" — "+detail:"")):detail;
   const user={name,whatsapp,role,detail:finalDetail};
+  // Block check: same number already blocked cannot register again.
+  let numberBlocked=isLocallyBlocked(whatsapp);
+  if(!numberBlocked){
+    for(const v of phoneVariants(whatsapp)){
+      try{
+        const br=await fetch(SB+"/rest/v1/lgs_users?select=blocked&whatsapp=eq."+encodeURIComponent(v)+"&limit=5",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
+        if(!br.ok)break; // blocked column not set up yet: continue gracefully
+        const rows=await br.json();
+        if(rows.some(x=>x.blocked===true)){numberBlocked=true;break}
+        if(rows.length)break;
+      }catch(e){break}
+    }
+  }
+  if(numberBlocked){
+    localStorage.setItem("lgs_me",JSON.stringify(user));
+    msg.className="err";msg.textContent="🚫 You are blocked by admin.";
+    showBlocked(); return false;
+  }
   let online=false;
   try{
     const r=await fetch(SB+"/rest/v1/lgs_users",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(user)});
@@ -347,6 +454,7 @@ function makeInviteLink(role){
   return inviteBase()+"?role="+encodeURIComponent(role)+"&invite="+code;
 }
 function showInvite(role){
+  if(BLOCKED_ME&&!isAdmin()){showSection("blocked");return "";}
   if(isStudentView()&&role!=="Student"&&role!=="Teacher"){updateAdminVisibility();showSection("home");return "";}
   INVITE_ROLE=role;
   const link=makeInviteLink(role);
@@ -356,14 +464,14 @@ function showInvite(role){
   showSection("invite");
   return link;
 }
-async function copyInvite(){
+async function copyInvite(){if(BLOCKED_ME&&!isAdmin()){showSection("blocked");return false}
   const inp=document.getElementById("inviteLink"), m=document.getElementById("inviteMsg");
   inp.select();
   try{await navigator.clipboard.writeText(inp.value)}
   catch(e){try{document.execCommand("copy")}catch(_){}}
   m.style.display="block";m.textContent="✅ Link copied! You can now paste and send it anywhere.";
 }
-async function shareInvite(){
+async function shareInvite(){if(BLOCKED_ME&&!isAdmin()){showSection("blocked");return false}
   const link=document.getElementById("inviteLink").value;
   const text="LGS Online Academy — "+INVITE_ROLE+" invite link: "+link;
   if(navigator.share){try{await navigator.share({title:"LGS Online Academy",text:text,url:link});return}catch(e){}}
@@ -375,12 +483,12 @@ function isAdmin(){try{return sessionStorage.getItem("lgs_admin")==="1"}catch(e)
 function adminLogin(){
   const pw=document.getElementById("adminPass").value, m=document.getElementById("adminMsg");
   if(hashPw("lgs-academy-salt:"+pw)===ADMIN_HASH){
-    try{sessionStorage.setItem("lgs_admin","1")}catch(e){}
+    try{sessionStorage.setItem("lgs_admin","1")}catch(e){}document.body.classList.remove("blocked-mode");ALLOW_ADMIN_FROM_BLOCKED=false;
     document.getElementById("adminPass").value="";m.style.display="none";updateAdminVisibility();renderAdmin();load();loadGroups();return true;
   }
   m.style.display="block";m.textContent="❌ Incorrect password. Please try again.";return false;
 }
-function adminLogout(){try{sessionStorage.removeItem("lgs_admin")}catch(e){}USERS=stripNumbers(USERS);GROUPS=stripGroupNumbers(GROUPS);SELECTED=[];updateAdminVisibility();render();renderAdmin();showSection("home");load();loadGroups()}
+function adminLogout(){try{sessionStorage.removeItem("lgs_admin")}catch(e){}ALLOW_ADMIN_FROM_BLOCKED=false;USERS=stripNumbers(USERS);GROUPS=stripGroupNumbers(GROUPS);SELECTED=[];updateAdminVisibility();render();renderAdmin();showSection("home");load();loadGroups()}
 function renderAdmin(){
   const on=isAdmin();
   document.getElementById("adminLogin").style.display=on?"none":"block";
@@ -388,8 +496,8 @@ function renderAdmin(){
   const au=document.getElementById("adminUsers");
   if(on){
     const t=USERS.filter(u=>u.role==="Teacher").length,st=USERS.filter(u=>u.role==="Student").length,pa=USERS.filter(u=>u.role==="Parent").length;
-    document.getElementById("adminStats").textContent="Teachers: "+t+" • Students: "+st+" • Parents: "+pa+" • Groups: "+GROUPS.length;
-    if(au)au.innerHTML=USERS.length?["Teacher","Student","Parent"].map(role=>{const list=USERS.filter(u=>u.role===role);return list.length?'<h3 style="color:var(--navy)">'+role+'s ('+list.length+')</h3>'+list.map(u=>person(u,true)).join(""):""}).join(""):'<div class="empty">No one registered yet.</div>';
+    const bl=USERS.filter(u=>u.blocked).length; document.getElementById("adminStats").textContent="Teachers: "+t+" • Students: "+st+" • Parents: "+pa+" • Groups: "+GROUPS.length+" • Blocked: "+bl;
+    if(au)au.innerHTML=USERS.length?["Teacher","Student","Parent"].map(role=>{const list=USERS.filter(u=>u.role===role);return list.length?'<h3 style="color:var(--navy)">'+role+'s ('+list.length+')</h3>'+list.map(u=>adminPerson(u)).join(""):""}).join(""):'<div class="empty">No one registered yet.</div>';
     renderStudentChecks();renderGroups();
   }else{
     if(au)au.innerHTML="";
@@ -411,7 +519,7 @@ async function loadGroups(){
   renderGroups(); if(isAdmin())renderAdmin();
 }
 function renderStudentChecks(){
-  CHECK_STUDENTS=USERS.filter(u=>u.role==="Student");
+  CHECK_STUDENTS=USERS.filter(u=>u.role==="Student"&&!u.blocked);
   const el=document.getElementById("studentChecks");if(!el)return;
   if(!isAdmin()){el.innerHTML="";return}
   el.innerHTML=CHECK_STUDENTS.length?CHECK_STUDENTS.map((u,i)=>{
@@ -426,17 +534,17 @@ function toggleStudent(i,checked){
   return SELECTED.length;
 }
 function selectAllStudents(all){
-  SELECTED=all?USERS.filter(u=>u.role==="Student").map(u=>({name:u.name,whatsapp:u.whatsapp,detail:u.detail||""})):[];
+  SELECTED=all?USERS.filter(u=>u.role==="Student"&&!u.blocked).map(u=>({name:u.name,whatsapp:u.whatsapp,detail:u.detail||""})):[];
   renderStudentChecks();return SELECTED.length;
 }
 function normPhone(x){return String(x||"").replace(/\D/g,"").replace(/^92/,"0")}
 function isSelectedMember(g){const m=me();if(!m||m.role!=="Student")return false;return (g.members||[]).some(x=>((x.phoneHash&&x.phoneHash===phoneHash(m.whatsapp))||(normPhone(x.whatsapp)&&normPhone(x.whatsapp)===normPhone(m.whatsapp)))&&String(x.name||"").trim().toLowerCase()===String(m.name||"").trim().toLowerCase())}
-function canAccessGroup(g){return isAdmin()||(me()&&me().role==="Teacher")||isSelectedMember(g)}
+function canAccessGroup(g){if(BLOCKED_ME&&!isAdmin())return false;return isAdmin()||(me()&&me().role==="Teacher")||isSelectedMember(g)}
 function currentGroup(){return GROUPS.find(g=>g.name===CHAT_GROUP)||null}
 function groupHtml(g,admin){
   const members=(g.members||[]).map(m=>person({name:m.name,whatsapp:m.whatsapp,detail:m.detail||"Student",role:"Student"},!!admin&&isAdmin())).join("");
   const gn=esc(g.name).replace(/'/g,"\\'");
-  const actions=canAccessGroup(g)?'<div class="btnrow"><button class="secondary" onclick="openChat(\''+gn+'\')">💬 Join Chat</button><button class="secondary" onclick="openChatAndCall(\''+gn+'\')">📞 Join Call</button></div><p class="sub">Call opens inside this website — no other app to install.</p>':'<p class="sub">🔒 Join Chat / Join Call is only for students selected in this group.</p>';
+  const actions=(BLOCKED_ME&&!isAdmin())?'<p class="sub">🚫 You are blocked by admin.</p>':canAccessGroup(g)?'<div class="btnrow"><button class="secondary" onclick="openChat(\''+gn+'\')">💬 Join Chat</button><button class="secondary" onclick="openChatAndCall(\''+gn+'\')">📞 Join Call</button></div><p class="sub">Call opens inside this website — no other app to install.</p>':'<p class="sub">🔒 Join Chat / Join Call is only for students selected in this group.</p>';
   return '<div class="group-card"><h3>👥 '+esc(g.name)+'</h3><p class="sub" style="margin-bottom:6px">'+(g.members||[]).length+' students</p>'+members+actions+
     (admin?'<button class="danger" onclick="deleteGroup(\''+gn+'\')">🗑️ Delete Group</button>':"")+'</div>';
 }
@@ -446,7 +554,7 @@ function renderGroups(){
   if(a)a.innerHTML=isAdmin()?(GROUPS.length?GROUPS.map(g=>groupHtml(g,true)).join(""):empty):"";
   if(s)s.innerHTML=GROUPS.length?GROUPS.map(g=>groupHtml(g,false)).join(""):empty;
 }
-async function createGroup(){
+async function createGroup(){if(!isAdmin())return false;
   const name=document.getElementById("groupName").value.trim(), m=document.getElementById("groupMsg");
   m.style.display="block";
   if(!name){m.textContent="⚠️ Please enter a group name first.";return false}
@@ -460,15 +568,15 @@ async function createGroup(){
   renderStudentChecks();renderGroups();renderAdmin();
   return true;
 }
-async function deleteGroup(name){
+async function deleteGroup(name){if(!isAdmin())return false;
   GROUPS=GROUPS.filter(g=>g.name!==name);saveLocalGroups();
   try{await fetch(SB+"/rest/v1/lgs_groups?name=eq."+encodeURIComponent(name),{method:"DELETE",headers:{apikey:KEY,Authorization:"Bearer "+KEY}})}catch(e){}
   renderGroups();renderAdmin();return true;
 }
 
 /* ---- Role / Admin visibility ---- */
-function canSeeAdmin(){const m=me();return isAdmin()||(m&&m.role==="Teacher")}
-function canChat(){const m=me();return isAdmin()||(m&&m.role==="Teacher")}
+function canSeeAdmin(){const m=me();if(BLOCKED_ME&&!isAdmin())return false;return isAdmin()||(m&&m.role==="Teacher")}
+function canChat(){const m=me();if(BLOCKED_ME&&!isAdmin())return false;return isAdmin()||(m&&m.role==="Teacher")}
 function isStudentView(){const m=me();return !isAdmin()&&!!m&&m.role==="Student"}
 function updateAdminVisibility(){const b=document.getElementById("adminMenuBtn");if(b)b.style.display=canSeeAdmin()?"":"none";const student=isStudentView();document.querySelectorAll(".invite-non-student").forEach(el=>{el.style.display=student?"none":""});return canSeeAdmin()}
 /* ---- Group chat + voice messages + call ---- */
@@ -635,4 +743,5 @@ async function toggleVoice(){
 }
 
 updateAdminVisibility(); applyMe(); updateAdminVisibility(); load();
+setInterval(()=>{if((me()||blockedIdentity())&&!isAdmin())checkMyBlocked()},20000);
 </script></body></html>
