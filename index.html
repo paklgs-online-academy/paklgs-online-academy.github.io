@@ -87,9 +87,6 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 </div></div>
 <div class="more"><button class="navbtn dots" id="dotsBtn" aria-label="Options" onclick="toggleDots(event)">⋮</button>
 <div class="menu" id="dotsMenu">
-<button class="invite-student-only" onclick="showInvite('Student')">➕ Join Students<small>Invite link for students</small></button>
-<button class="invite-teacher" onclick="showInvite('Teacher')">➕ Add Teachers<small>Invite link for teachers</small></button>
-<button class="invite-non-student" onclick="showInvite('Parent')">➕ Add Parents<small>Invite link for parents</small></button>
 <button id="adminMenuBtn" onclick="showSection('admin')">🔐 Admin Page<small>Password protected</small></button><button id="teacherLogoutMenuBtn" class="teacher-only" onclick="teacherLogout()">🚪 Log out<small>Log out of your teacher account</small></button>
 </div></div>
 </nav></header>
@@ -132,12 +129,6 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 <button class="section-card" onclick="showSection('teachers')"><span class="icon">👨‍🏫</span><h3>Teacher Section</h3><p>List of registered teachers and their subjects. Contact numbers are private and visible to the Admin only.</p><span class="open">Open Section →</span></button>
 <button class="section-card" onclick="showSection('students')"><span class="icon">🎓</span><h3>Student Section</h3><p>List of registered students and academy student information.</p><span class="open">Open Section →</span></button>
 </div>
-<div class="card" style="margin-top:26px"><h2 style="font-size:26px">Add / Invite</h2><p class="sub" style="margin-bottom:0">Press a button to create an invite link. Anyone who opens the link will go directly to the registration form for that role.</p>
-<div class="invite-grid">
-<button class="invite-btn invite-student-only" onclick="showInvite('Student')">➕ Join Students<small>Student invite link</small></button>
-<button class="invite-btn invite-teacher" onclick="showInvite('Teacher')">➕ Add Teachers<small>Teacher invite link</small></button>
-<button class="invite-btn invite-non-student" onclick="showInvite('Parent')">➕ Add Parents<small>Parent invite link</small></button>
-</div></div>
 </section>
 
 <!-- TEACHERS -->
@@ -170,7 +161,7 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 </section>
 <!-- INVITE -->
 <section class="view" id="view-invite">
-<button class="back" onclick="showSection('home')">← Back to Home</button>
+<button class="back" onclick="showSection('admin')">← Back to Admin Page</button>
 <div class="card" style="max-width:680px;margin:auto">
 <h2 id="inviteTitle">Invite Link</h2>
 <p class="sub">Copy this link and send it to anyone. Anyone who opens it will go directly to the registration form with the role already selected.</p>
@@ -221,6 +212,7 @@ footer{background:var(--navy);color:#cbd8f2;text-align:center;padding:34px 20px;
 <div id="adminPanel" style="display:none">
 <div class="adminbar"><div><h2>Admin Page</h2><p class="sub" style="margin:0" id="adminStats"></p></div>
 <button class="danger" onclick="adminLogout()">Admin Logout</button></div>
+<div class="card" id="adminInviteCard"><h2 style="font-size:27px">➕ Add / Invite (Admin Only)</h2><p class="sub">Create an invite link and send it to the person. Anyone who opens the link will go directly to the registration form for that role. Only the Admin can create these links.</p><div class="invite-grid"><button class="invite-btn admin-invite-btn" onclick="showInvite('Student')">➕ Join Students<small>Student invite link</small></button><button class="invite-btn admin-invite-btn" onclick="showInvite('Teacher')">➕ Add Teachers<small>Teacher invite link</small></button><button class="invite-btn admin-invite-btn" onclick="showInvite('Parent')">➕ Add Parents<small>Parent invite link</small></button></div></div>
 <div class="card">
 <h2 style="font-size:27px">👥 Make a Group</h2>
 <p class="sub">Enter a group name, select students (or press <b>Select All Students</b>), then create the group. All selected students will be added to one group.</p>
@@ -260,6 +252,7 @@ function showSection(id){
   if(BLOCKED_ME&&!isAdmin()&&!(id==="admin"&&ALLOW_ADMIN_FROM_BLOCKED))id="blocked";
   else if(id==="blocked"&&!BLOCKED_ME)id="home";
   if(id==="admin"&&!canSeeAdmin()&&!ALLOW_ADMIN_FROM_BLOCKED){id="home"}
+  if(id==="invite"&&!isAdmin()){id=BLOCKED_ME?"blocked":"home"}
   if(id==="blocked")document.body.classList.add("blocked-mode");
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
   const el=document.getElementById("view-"+id); if(el)el.classList.add("active");
@@ -455,8 +448,7 @@ function makeInviteLink(role){
   return inviteBase()+"?role="+encodeURIComponent(role)+"&invite="+code;
 }
 function showInvite(role){
-  if(BLOCKED_ME&&!isAdmin()){showSection("blocked");return "";}
-  if(isStudentView()&&role!=="Student"&&role!=="Teacher"){updateAdminVisibility();showSection("home");return "";}
+  if(!isAdmin()){updateAdminVisibility();showSection(BLOCKED_ME?"blocked":"home");return "";}
   INVITE_ROLE=role;
   const link=makeInviteLink(role);
   document.getElementById("inviteTitle").textContent=(role==="Student"?"➕ Join Students":"➕ Add "+role+"s")+" — Invite Link";
@@ -465,14 +457,14 @@ function showInvite(role){
   showSection("invite");
   return link;
 }
-async function copyInvite(){if(BLOCKED_ME&&!isAdmin()){showSection("blocked");return false}
+async function copyInvite(){if(!isAdmin()){showSection(BLOCKED_ME?"blocked":"home");return false}
   const inp=document.getElementById("inviteLink"), m=document.getElementById("inviteMsg");
   inp.select();
   try{await navigator.clipboard.writeText(inp.value)}
   catch(e){try{document.execCommand("copy")}catch(_){}}
   m.style.display="block";m.textContent="✅ Link copied! You can now paste and send it anywhere.";
 }
-async function shareInvite(){if(BLOCKED_ME&&!isAdmin()){showSection("blocked");return false}
+async function shareInvite(){if(!isAdmin()){showSection(BLOCKED_ME?"blocked":"home");return false}
   const link=document.getElementById("inviteLink").value;
   const text="LGS Online Academy — "+INVITE_ROLE+" invite link: "+link;
   if(navigator.share){try{await navigator.share({title:"LGS Online Academy",text:text,url:link});return}catch(e){}}
@@ -581,7 +573,7 @@ function canChat(){const m=me();if(BLOCKED_ME&&!isAdmin())return false;return is
 function isStudentView(){const m=me();return !isAdmin()&&!!m&&m.role==="Student"}
 function isTeacherView(){const m=me();return !isAdmin()&&!BLOCKED_ME&&!!m&&m.role==="Teacher"}
 function teacherLogout(){const m=me();if(!m||m.role!=="Teacher")return false;if(!confirm("Log out of your teacher account? Your registration will not be deleted. You can register / log in again."))return false;try{disposeCall()}catch(e){} if(typeof CHAT_TIMER!=="undefined"&&CHAT_TIMER)clearInterval(CHAT_TIMER); CHAT_TIMER=null; CHAT_GROUP="";try{if(typeof REC!=="undefined"&&REC&&REC.state==="recording")REC.stop()}catch(e){} try{if(typeof REC_STREAM!=="undefined"&&REC_STREAM)REC_STREAM.getTracks().forEach(t=>t.stop())}catch(e){} localStorage.removeItem("lgs_me"); INVITED_ROLE=""; closeMenus();const w=document.getElementById("welcome"); if(w){w.style.display="none";w.innerHTML=""}updateAdminVisibility(); render(); renderGroups(); showSection("register"); return true}
-function updateAdminVisibility(){const b=document.getElementById("adminMenuBtn");if(b)b.style.display=canSeeAdmin()?"":"none";const student=isStudentView();document.querySelectorAll(".invite-non-student").forEach(el=>{el.style.display=student?"none":""});const teacher=isTeacherView();document.querySelectorAll(".teacher-only").forEach(el=>{el.style.display=teacher?(el.classList.contains("teacherlogout")?"flex":""):"none"});return canSeeAdmin()}
+function updateAdminVisibility(){const b=document.getElementById("adminMenuBtn");if(b)b.style.display=canSeeAdmin()?"":"none";document.querySelectorAll(".admin-invite-btn").forEach(el=>{el.style.display=isAdmin()?"":"none"});const aic=document.getElementById("adminInviteCard");if(aic)aic.style.display=isAdmin()?"":"none";const teacher=isTeacherView();document.querySelectorAll(".teacher-only").forEach(el=>{el.style.display=teacher?(el.classList.contains("teacherlogout")?"flex":""):"none"});return canSeeAdmin()}
 /* ---- Group chat + voice messages + call ---- */
 let CHAT_GROUP="", CHAT_TIMER=null, REC=null, REC_CHUNKS=[], REC_STREAM=null;
 function localChat(){try{return JSON.parse(localStorage.getItem("lgs_chat")||"[]")}catch(e){return[]}}
